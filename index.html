@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AnimeMap ✿ アニメマップ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="theme-sunset">
+    <div id="map"></div>
+    <div id="grain"></div>
+    <canvas id="petals"></canvas>
+
+    <header id="title-card">
+      <h1>アニメマップ</h1>
+      <p>AnimeMap ✿ the world, Ghibli-fied</p>
+    </header>
+
+    <form id="search">
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Search a place… (Shibuya, Paris, …)"
+        autocomplete="off"
+      />
+      <button type="submit" aria-label="Search">🔍</button>
+    </form>
+
+    <nav id="controls">
+      <div class="group" id="themes">
+        <button data-theme="day" title="Day">☀️</button>
+        <button data-theme="sunset" class="active" title="Sunset">🌇</button>
+        <button data-theme="night" title="Night">🌙</button>
+      </div>
+      <div class="group">
+        <button id="toggle-3d" class="active" title="Toggle 3D camera">3D</button>
+        <button id="toggle-terrain" class="active" title="Toggle terrain">⛰️</button>
+        <button id="toggle-petals" class="active" title="Toggle sakura petals">✿</button>
+      </div>
+    </nav>
+
+    <form id="ai-theme">
+      <input
+        id="ai-input"
+        type="text"
+        placeholder="Describe a vibe… (rainy Kyoto night)"
+        maxlength="200"
+        autocomplete="off"
+      />
+      <button type="submit" aria-label="Generate AI theme">✨</button>
+    </form>
+
+    <div id="toast"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

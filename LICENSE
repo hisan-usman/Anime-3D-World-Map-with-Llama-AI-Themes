@@ -1,0 +1,49 @@
+AnimeMap (sakura-gl)
+Copyright (c) 2026 Hisan Usman
+
+This work — including its source code, the anime/Ghibli map style
+specifications, palettes, and visual design — is licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+You are free to:
+
+  Share  — copy and redistribute this work in any medium or format.
+  Adapt  — remix, transform, and build upon it for any purpose,
+           including commercially.
+
+Under the following terms:
+
+  Attribution — You MUST give appropriate credit in ANY use of this
+  work or a derivative of it, including commercial products and paid
+  services. As permitted by Section 3(a)(1) of the license, the
+  licensor specifies the following reasonable manner of attribution:
+
+    1. Retain this copyright notice in the source code; AND
+    2. Display a visible credit in the product itself (e.g. an
+       "About" screen, credits page, README, or map attribution
+       line) reading:
+
+         "Based on AnimeMap by Hisan Usman"
+
+       with a link to the original repository where hyperlinks are
+       supported.
+
+  No additional restrictions — You may not apply legal terms or
+  technological measures that legally restrict others from doing
+  anything this license permits.
+
+Removing or obscuring the attribution terminates your rights under
+this license automatically (Section 6(a)).
+
+---
+
+Third-party data and services are NOT covered by this license and
+carry their own terms:
+
+  - Map data © OpenStreetMap contributors (ODbL)
+  - Vector tiles by OpenFreeMap
+  - Terrain tiles © Mapzen / AWS Open Data (Terrarium)
+  - Geocoding by Nominatim (usage policy applies)
+  - MapLibre GL JS is licensed under the BSD 3-Clause License

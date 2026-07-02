@@ -1,0 +1,6 @@
+fastapi>=0.115
+uvicorn[standard]>=0.34
+anthropic>=0.92
+pydantic>=2.9
+huggingface_hub>=0.30
+python-dotenv>=1.0
