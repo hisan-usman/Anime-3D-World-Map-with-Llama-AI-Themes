@@ -4,6 +4,13 @@ import "./style.css";
 import { palettes, type Palette } from "./palettes";
 import { buildStyle } from "./mapstyle";
 import { PetalOverlay } from "./petals";
+import {
+  fetchRoute,
+  drawRoute,
+  clearRoute,
+  restoreRoute,
+  type TravelMode,
+} from "./directions";
 
 let currentTheme = "sunset";
 let terrainOn = true;
@@ -62,6 +69,8 @@ function applyPalette(palette: Palette, uiClass: string) {
   map.setStyle(buildStyle(palette, terrainOn), { diff: true });
   document.body.className = `theme-${uiClass}`;
   petalOverlay.color = palette.petal;
+  // style diff drops our custom route layers — put them back once the new style lands
+  map.once("styledata", () => restoreRoute(map));
 }
 
 function setTheme(theme: string) {
@@ -107,36 +116,205 @@ btnPetals.addEventListener("click", () => {
   else petalOverlay.stop();
 });
 
-// --- search (Nominatim) ---
+// --- my location (📍) ---
+let userLocation: [number, number] | null = null;
+let userMarker: maplibregl.Marker | null = null;
+
+function locate(): Promise<[number, number]> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("unsupported"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userLocation = [pos.coords.longitude, pos.coords.latitude];
+        if (!userMarker) {
+          const el = document.createElement("div");
+          el.className = "user-dot";
+          userMarker = new maplibregl.Marker({ element: el }).setLngLat(userLocation);
+          userMarker.addTo(map);
+        } else {
+          userMarker.setLngLat(userLocation);
+        }
+        resolve(userLocation);
+      },
+      () => reject(new Error("denied")),
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  });
+}
+
+document.getElementById("locate")!.addEventListener("click", async () => {
+  toast("📍 Finding you…", true);
+  try {
+    const loc = await locate();
+    map.flyTo({ center: loc, zoom: 15.5, pitch: 55, duration: 2600, essential: true });
+    toast("📍 You are here!");
+  } catch {
+    toast("Couldn't get your location — check browser permissions");
+  }
+});
+
+// --- search (Nominatim, biased to the current view) ---
+interface SearchHit {
+  lat: string;
+  lon: string;
+  display_name: string;
+  type?: string;
+}
+
 const searchForm = document.getElementById("search") as HTMLFormElement;
 const searchInput = document.getElementById("search-input") as HTMLInputElement;
+const resultsEl = document.getElementById("search-results")!;
+
+let destination: { lngLat: [number, number]; name: string } | null = null;
+let destMarker: maplibregl.Marker | null = null;
+
+function hideResults() {
+  resultsEl.hidden = true;
+  resultsEl.innerHTML = "";
+}
+
+function setDestination(hit: SearchHit) {
+  const lngLat: [number, number] = [parseFloat(hit.lon), parseFloat(hit.lat)];
+  const name = hit.display_name.split(",")[0];
+  destination = { lngLat, name };
+  destMarker?.remove();
+  const el = document.createElement("div");
+  el.className = "dest-pin";
+  el.innerHTML = "<span>🌸</span>";
+  destMarker = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat(lngLat);
+  destMarker.addTo(map);
+  map.flyTo({ center: lngLat, zoom: 16, pitch: 55, duration: 2600, essential: true });
+  openDirectionsPanel(name);
+}
+
 searchForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const query = searchInput.value.trim();
   if (!query) return;
+  hideResults();
   try {
+    // bias results toward whatever the camera is looking at (unbounded, so
+    // "Paris" still works from Tokyo — nearby matches just rank first)
+    const b = map.getBounds();
+    const viewbox = `${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}`;
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`
+      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&viewbox=${viewbox}&q=${encodeURIComponent(query)}`
     );
-    const results: Array<{ lat: string; lon: string; display_name: string }> =
-      await res.json();
+    const results: SearchHit[] = await res.json();
     if (!results.length) {
-      toast(`No place found for “${query}”`);
+      toast(`No results for “${query}”`);
       return;
     }
-    const hit = results[0];
-    map.flyTo({
-      center: [parseFloat(hit.lon), parseFloat(hit.lat)],
-      zoom: 15.5,
-      pitch: 55,
-      duration: 3200,
-      essential: true,
-    });
-    toast(hit.display_name.split(",").slice(0, 2).join(","));
-    searchInput.blur();
+    resultsEl.innerHTML = "";
+    for (const hit of results) {
+      const [name, ...rest] = hit.display_name.split(",");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.innerHTML =
+        `<span class="result-name">${name}</span>` +
+        (hit.type ? ` <span class="result-detail">· ${hit.type.replaceAll("_", " ")}</span>` : "") +
+        `<div class="result-detail">${rest.join(",").trim()}</div>`;
+      btn.addEventListener("click", () => {
+        hideResults();
+        searchInput.blur();
+        setDestination(hit);
+      });
+      resultsEl.appendChild(btn);
+    }
+    resultsEl.hidden = false;
   } catch {
     toast("Search failed — check your connection");
   }
+});
+
+map.on("click", hideResults);
+
+// --- directions (OSRM) ---
+const dirPanel = document.getElementById("directions")!;
+const dirDest = document.getElementById("dir-dest")!;
+const dirGo = document.getElementById("dir-go") as HTMLButtonElement;
+const dirSummary = document.getElementById("dir-summary")!;
+const dirSteps = document.getElementById("dir-steps")!;
+let travelMode: TravelMode = "car";
+let routeActive = false;
+
+function openDirectionsPanel(destName: string) {
+  dirDest.textContent = destName;
+  dirSummary.hidden = true;
+  dirSteps.innerHTML = "";
+  dirGo.hidden = false;
+  routeActive = false;
+  clearRoute(map);
+  dirPanel.hidden = false;
+}
+
+function formatDistance(meters: number): string {
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+}
+
+async function route() {
+  if (!destination) return;
+  toast("🧭 Drawing your path…", true);
+  try {
+    const from = userLocation ?? (await locate());
+    const result = await fetchRoute(from, destination.lngLat, travelMode);
+    drawRoute(map, result.geometry);
+    routeActive = true;
+    dirGo.hidden = true;
+    const minutes = Math.max(1, Math.round(result.duration / 60));
+    dirSummary.textContent = `${formatDistance(result.distance)} · ${minutes} min`;
+    dirSummary.hidden = false;
+    dirSteps.innerHTML = "";
+    for (const step of result.steps) {
+      const li = document.createElement("li");
+      li.innerHTML =
+        `<span>${step.text}</span>` +
+        (step.distance > 0 ? `<span class="step-dist">${formatDistance(step.distance)}</span>` : "");
+      dirSteps.appendChild(li);
+    }
+    const lons = result.geometry.coordinates.map((c) => c[0]);
+    const lats = result.geometry.coordinates.map((c) => c[1]);
+    map.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: { top: 80, bottom: 60, left: 320, right: 60 }, pitch: 45, duration: 2000 }
+    );
+    toast(`${destination.name} — ${minutes} min ✿`);
+  } catch (err) {
+    toast(
+      (err as Error).message === "denied"
+        ? "Couldn't get your location — check browser permissions"
+        : "No route found — try a different travel mode"
+    );
+  }
+}
+
+dirGo.addEventListener("click", route);
+
+document
+  .querySelectorAll<HTMLButtonElement>("#dir-modes button")
+  .forEach((btn) =>
+    btn.addEventListener("click", () => {
+      travelMode = btn.dataset.mode as TravelMode;
+      document
+        .querySelectorAll<HTMLButtonElement>("#dir-modes button")
+        .forEach((b) => b.classList.toggle("active", b === btn));
+      if (routeActive) route();
+    })
+  );
+
+document.getElementById("dir-close")!.addEventListener("click", () => {
+  dirPanel.hidden = true;
+  clearRoute(map);
+  routeActive = false;
+  destMarker?.remove();
+  destMarker = null;
+  destination = null;
 });
 
 // --- AI theme generation ---

@@ -25,11 +25,27 @@
       <input
         id="search-input"
         type="text"
-        placeholder="Search a place… (Shibuya, Paris, …)"
+        placeholder="Search places, cafés, shops…"
         autocomplete="off"
       />
       <button type="submit" aria-label="Search">🔍</button>
     </form>
+    <div id="search-results" hidden></div>
+
+    <aside id="directions" hidden>
+      <header>
+        <div id="dir-modes">
+          <button data-mode="car" class="active" title="Drive">🚗</button>
+          <button data-mode="bike" title="Cycle">🚲</button>
+          <button data-mode="foot" title="Walk">🚶</button>
+        </div>
+        <span id="dir-dest"></span>
+        <button id="dir-close" aria-label="Close directions">✕</button>
+      </header>
+      <button id="dir-go">📍 Directions from my location</button>
+      <div id="dir-summary" hidden></div>
+      <ol id="dir-steps"></ol>
+    </aside>
 
     <nav id="controls">
       <div class="group" id="themes">
@@ -41,6 +57,7 @@
         <button id="toggle-3d" class="active" title="Toggle 3D camera">3D</button>
         <button id="toggle-terrain" class="active" title="Toggle terrain">⛰️</button>
         <button id="toggle-petals" class="active" title="Toggle sakura petals">✿</button>
+        <button id="locate" title="Show my location">📍</button>
       </div>
     </nav>
 

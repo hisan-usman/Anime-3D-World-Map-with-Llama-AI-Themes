@@ -79,7 +79,7 @@ export function buildStyle(p: Palette, terrainOn: boolean): StyleSpecification {
     {
       id: "hillshade",
       type: "hillshade",
-      source: "terrain",
+      source: "hillshade-dem",
       paint: {
         "hillshade-shadow-color": p.hillshadeShadow,
         "hillshade-highlight-color": p.hillshadeHighlight,
@@ -456,6 +456,17 @@ export function buildStyle(p: Palette, terrainOn: boolean): StyleSpecification {
           '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
       },
       terrain: {
+        type: "raster-dem",
+        tiles: [
+          "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+        ],
+        encoding: "terrarium",
+        tileSize: 256,
+        maxzoom: 14,
+      },
+      // separate DEM source for hillshading — sharing one source with 3D
+      // terrain degrades rendering quality (MapLibre warns about it)
+      "hillshade-dem": {
         type: "raster-dem",
         tiles: [
           "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",

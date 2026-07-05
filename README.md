@@ -47,7 +47,12 @@ rate limiting protects your keys from abuse.
 - **3D terrain** — ⛰️ toggle enables real elevation (AWS Terrarium DEM) with
   anime-tinted hillshading. Try searching "Hakone" or "Zermatt".
 - **Anime sky** — horizon gradient fog tuned per theme, visible at high pitch.
-- **Search** — any place on Earth via Nominatim geocoding.
+- **Search** — places, shops, and cafés via Nominatim, biased toward the area
+  you're viewing, with a results picker and a 🌸 destination pin.
+- **📍 Locate me** — one tap flies the camera to you (pulsing sakura dot).
+- **🧭 Directions** — drive/cycle/walk routing (OSRM) drawn as an animated
+  sakura ribbon with ink casing, plus distance, ETA, and turn-by-turn steps
+  in a Ghibli-styled panel.
 - **Sakura petals** ✿ — ambient falling petals overlay (toggleable), plus a
   paper-grain texture for a hand-drawn feel.
 - **Shareable views** — camera state lives in the URL hash.
@@ -63,6 +68,7 @@ rate limiting protects your keys from abuse.
 | [src/palettes.ts](src/palettes.ts) | The three anime color palettes — every map color in one place |
 | [src/mapstyle.ts](src/mapstyle.ts) | Generates a full MapLibre style spec from a palette |
 | [src/petals.ts](src/petals.ts) | Canvas sakura-petal animation |
+| [src/directions.ts](src/directions.ts) | OSRM routing + animated route ribbon layers |
 | [src/main.ts](src/main.ts) | Map init, theme/3D/terrain toggles, search, AI theme UI |
 | [backend/main.py](backend/main.py) | FastAPI + Claude structured-output palette generator (cache, rate limit) |
 
@@ -88,3 +94,5 @@ See [LICENSE](LICENSE) for the exact terms. Note that the map *data*
 - Terrain tiles © Mapzen / AWS Open Data (Terrarium)
 - Geocoding by [Nominatim](https://nominatim.org/) (fair-use policy — swap in
   a commercial geocoder before heavy production use)
+- Routing by [OSRM](https://project-osrm.org/) via the FOSSGIS demo servers
+  (fair-use policy applies here too)
