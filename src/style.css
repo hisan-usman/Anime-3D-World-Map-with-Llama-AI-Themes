@@ -83,12 +83,15 @@ body.native #ai-theme {
 }
 
 body.native #ai-theme.open {
+  /* top-left slot — vacated by the title card, clear of the control stack
+     and of the keyboard */
   display: flex;
-  top: 42%;
+  top: calc(16px + var(--safe-top));
   bottom: auto;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(300px, 78vw);
+  left: 16px;
+  right: 88px;
+  width: auto;
+  transform: none;
   z-index: 7;
 }
 
