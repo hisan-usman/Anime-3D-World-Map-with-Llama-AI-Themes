@@ -57,6 +57,46 @@ body.lite #grain {
   display: none;
 }
 
+/* --- native app adjustments --- */
+.native-only {
+  display: none;
+}
+
+body.native .native-only {
+  display: block;
+}
+
+/* title card greets on launch, then fades away */
+#title-card {
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+#title-card.hide {
+  opacity: 0;
+  transform: translateY(-24px);
+  pointer-events: none;
+}
+
+/* the vibe bar becomes a ✨-button-triggered popup on native */
+body.native #ai-theme {
+  display: none;
+}
+
+body.native #ai-theme.open {
+  display: flex;
+  top: 42%;
+  bottom: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(300px, 78vw);
+  z-index: 7;
+}
+
+body.native #ai-theme.open input {
+  flex: 1;
+  width: auto;
+}
+
 #petals {
   position: fixed;
   inset: 0;

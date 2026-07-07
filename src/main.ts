@@ -18,13 +18,21 @@ import {
 // proxy, so point VITE_API_BASE at your deployed backend (see README).
 const API_BASE: string = import.meta.env.VITE_API_BASE ?? "";
 
+const IS_NATIVE = Capacitor.isNativePlatform();
+
 // perf profile: mobile GPUs (and WebViews especially) can't afford the full
 // desktop experience — lite mode trims the most fragment-hungry features
 const LITE_MODE =
-  Capacitor.isNativePlatform() ||
-  Math.min(window.innerWidth, window.innerHeight) < 720;
+  IS_NATIVE || Math.min(window.innerWidth, window.innerHeight) < 720;
 
-let currentTheme = "sunset";
+// greet the user with a theme matching their local time of day
+function themeForHour(hour: number): string {
+  if (hour >= 6 && hour < 16) return "day";
+  if (hour >= 16 && hour < 19) return "sunset";
+  return "night";
+}
+
+let currentTheme = themeForHour(new Date().getHours());
 let terrainOn = true; // lite mode serves lower-LOD terrain instead of disabling it
 
 const map = new maplibregl.Map({
@@ -43,6 +51,16 @@ const map = new maplibregl.Map({
 });
 
 if (LITE_MODE) document.body.classList.add("lite");
+
+// native app: the title greets on launch, then gets out of the way;
+// the vibe input lives behind the ✨ button instead of on the map
+if (IS_NATIVE) {
+  document.body.classList.add("native");
+  window.setTimeout(
+    () => document.getElementById("title-card")!.classList.add("hide"),
+    3000
+  );
+}
 
 map.addControl(
   new maplibregl.NavigationControl({ visualizePitch: true }),
@@ -91,9 +109,15 @@ function isDark(hex: string): boolean {
   return lum < 128;
 }
 
+function setBodyTheme(uiClass: string) {
+  // swap only the theme-* class — className assignment would wipe lite/native flags
+  document.body.classList.remove("theme-day", "theme-sunset", "theme-night");
+  document.body.classList.add(`theme-${uiClass}`);
+}
+
 function applyPalette(palette: Palette, uiClass: string) {
   map.setStyle(buildStyle(palette, terrainOn, LITE_MODE), { diff: true });
-  document.body.className = `theme-${uiClass}`;
+  setBodyTheme(uiClass);
   petalOverlay.color = palette.petal;
   // style diff drops our custom route layers — put them back once the new style lands
   map.once("styledata", () => restoreRoute(map));
@@ -112,6 +136,12 @@ document
   .forEach((btn) =>
     btn.addEventListener("click", () => setTheme(btn.dataset.theme!))
   );
+
+// reflect the time-based initial theme in the UI (map style already uses it)
+setBodyTheme(currentTheme);
+document
+  .querySelectorAll<HTMLButtonElement>("#themes button")
+  .forEach((b) => b.classList.toggle("active", b.dataset.theme === currentTheme));
 
 // --- 3D toggle ---
 const btn3d = document.getElementById("toggle-3d")!;
@@ -281,7 +311,10 @@ searchForm.addEventListener("submit", async (e) => {
   }
 });
 
-map.on("click", hideResults);
+map.on("click", () => {
+  hideResults();
+  aiForm.classList.remove("open");
+});
 
 // --- directions (OSRM) ---
 const dirPanel = document.getElementById("directions")!;
@@ -373,6 +406,11 @@ const aiForm = document.getElementById("ai-theme") as HTMLFormElement;
 const aiInput = document.getElementById("ai-input") as HTMLInputElement;
 let aiBusy = false;
 
+document.getElementById("ai-open")!.addEventListener("click", () => {
+  aiForm.classList.toggle("open");
+  if (aiForm.classList.contains("open")) aiInput.focus();
+});
+
 aiForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const prompt = aiInput.value.trim();
@@ -405,6 +443,7 @@ aiForm.addEventListener("submit", async (e) => {
       .forEach((b) => b.classList.remove("active"));
     toast(`${palette.emoji} ${palette.displayName}`);
     aiInput.blur();
+    aiForm.classList.remove("open");
   } catch {
     toast("Theme API unreachable — is the backend running?");
   } finally {
