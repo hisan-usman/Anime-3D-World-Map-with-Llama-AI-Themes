@@ -4,6 +4,8 @@ import "./style.css";
 import { palettes, type Palette } from "./palettes";
 import { buildStyle } from "./mapstyle";
 import { PetalOverlay } from "./petals";
+import { Capacitor } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import {
   fetchRoute,
   drawRoute,
@@ -12,8 +14,18 @@ import {
   type TravelMode,
 } from "./directions";
 
+// On the web the Vite proxy handles /api; in the native app there is no
+// proxy, so point VITE_API_BASE at your deployed backend (see README).
+const API_BASE: string = import.meta.env.VITE_API_BASE ?? "";
+
+// perf profile: mobile GPUs (and WebViews especially) can't afford the full
+// desktop experience — lite mode trims the most fragment-hungry features
+const LITE_MODE =
+  Capacitor.isNativePlatform() ||
+  Math.min(window.innerWidth, window.innerHeight) < 720;
+
 let currentTheme = "sunset";
-let terrainOn = true;
+let terrainOn = !LITE_MODE; // terrain is the most expensive style feature
 
 const map = new maplibregl.Map({
   container: "map",
@@ -24,8 +36,13 @@ const map = new maplibregl.Map({
   bearing: -17,
   hash: true,
   attributionControl: { compact: true },
-  maxPitch: 70,
+  maxPitch: LITE_MODE ? 60 : 70,
+  // cap render resolution — high-DPR phones would otherwise push ~2.6x the
+  // fragments of a desktop window for invisible sharpness gains
+  pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
 });
+
+if (LITE_MODE) document.body.classList.add("lite");
 
 map.addControl(
   new maplibregl.NavigationControl({ visualizePitch: true }),
@@ -41,10 +58,19 @@ map.once("load", () => {
 
 // --- petals ---
 const petalOverlay = new PetalOverlay(
-  document.getElementById("petals") as HTMLCanvasElement
+  document.getElementById("petals") as HTMLCanvasElement,
+  LITE_MODE ? 12 : 22
 );
 petalOverlay.color = palettes[currentTheme].petal;
+let petalsOn = true;
 petalOverlay.start();
+
+// petals pause while the map is animating — that's exactly when the GPU
+// budget is needed for the map itself
+map.on("movestart", () => petalOverlay.stop());
+map.on("idle", () => {
+  if (petalsOn) petalOverlay.start();
+});
 
 // --- toast ---
 const toastEl = document.getElementById("toast")!;
@@ -101,6 +127,7 @@ btn3d.addEventListener("click", () => {
 
 // --- terrain toggle ---
 const btnTerrain = document.getElementById("toggle-terrain")!;
+btnTerrain.classList.toggle("active", terrainOn);
 btnTerrain.addEventListener("click", () => {
   terrainOn = !terrainOn;
   map.setTerrain(terrainOn ? { source: "terrain", exaggeration: 1.3 } : null);
@@ -111,8 +138,8 @@ btnTerrain.addEventListener("click", () => {
 // --- petals toggle ---
 const btnPetals = document.getElementById("toggle-petals")!;
 btnPetals.addEventListener("click", () => {
-  const on = btnPetals.classList.toggle("active");
-  if (on) petalOverlay.start();
+  petalsOn = btnPetals.classList.toggle("active");
+  if (petalsOn) petalOverlay.start();
   else petalOverlay.stop();
 });
 
@@ -120,7 +147,30 @@ btnPetals.addEventListener("click", () => {
 let userLocation: [number, number] | null = null;
 let userMarker: maplibregl.Marker | null = null;
 
-function locate(): Promise<[number, number]> {
+function placeUserMarker(loc: [number, number]) {
+  userLocation = loc;
+  if (!userMarker) {
+    const el = document.createElement("div");
+    el.className = "user-dot";
+    userMarker = new maplibregl.Marker({ element: el }).setLngLat(loc);
+    userMarker.addTo(map);
+  } else {
+    userMarker.setLngLat(loc);
+  }
+}
+
+async function locate(): Promise<[number, number]> {
+  // native app: use the Capacitor plugin so iOS/Android permission prompts work
+  if (Capacitor.isNativePlatform()) {
+    await Geolocation.requestPermissions();
+    const pos = await Geolocation.getCurrentPosition({
+      enableHighAccuracy: true,
+      timeout: 12000,
+    });
+    const loc: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+    placeUserMarker(loc);
+    return loc;
+  }
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error("unsupported"));
@@ -128,16 +178,9 @@ function locate(): Promise<[number, number]> {
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        userLocation = [pos.coords.longitude, pos.coords.latitude];
-        if (!userMarker) {
-          const el = document.createElement("div");
-          el.className = "user-dot";
-          userMarker = new maplibregl.Marker({ element: el }).setLngLat(userLocation);
-          userMarker.addTo(map);
-        } else {
-          userMarker.setLngLat(userLocation);
-        }
-        resolve(userLocation);
+        const loc: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+        placeUserMarker(loc);
+        resolve(loc);
       },
       () => reject(new Error("denied")),
       { enableHighAccuracy: true, timeout: 12000 }
@@ -331,7 +374,7 @@ aiForm.addEventListener("submit", async (e) => {
   aiInput.disabled = true;
   toast("✨ Painting your world… (this can take ~20s)", true);
   try {
-    const res = await fetch("/api/theme", {
+    const res = await fetch(`${API_BASE}/api/theme`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt }),

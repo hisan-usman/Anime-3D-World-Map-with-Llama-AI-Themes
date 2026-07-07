@@ -52,6 +52,11 @@ body.theme-night #grain {
   opacity: 0.035;
 }
 
+/* mobile/native: full-screen blend modes force per-frame compositing — skip */
+body.lite #grain {
+  display: none;
+}
+
 #petals {
   position: fixed;
   inset: 0;
@@ -59,9 +64,15 @@ body.theme-night #grain {
   z-index: 4;
 }
 
+/* keep fixed UI clear of notches / home indicators on mobile */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 #title-card {
   position: fixed;
-  top: 16px;
+  top: calc(16px + var(--safe-top));
   left: 16px;
   z-index: 5;
   background: var(--panel-bg);
@@ -87,7 +98,7 @@ body.theme-night #grain {
 
 #search {
   position: fixed;
-  top: 16px;
+  top: calc(16px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -125,7 +136,7 @@ body.theme-night #grain {
 
 #controls {
   position: fixed;
-  top: 16px;
+  top: calc(16px + var(--safe-top));
   right: 16px;
   z-index: 5;
   display: flex;
@@ -383,7 +394,7 @@ body.theme-night #grain {
 
 #ai-theme {
   position: fixed;
-  bottom: 32px;
+  bottom: calc(32px + var(--safe-bottom));
   left: 16px;
   z-index: 5;
   display: flex;
@@ -463,11 +474,20 @@ body.theme-night #grain {
   #title-card p {
     display: none;
   }
+  /* stack the two bars: search at the bottom, vibe input above it */
   #search {
     top: auto;
-    bottom: 16px;
+    bottom: calc(16px + var(--safe-bottom));
   }
   #search input {
+    width: 170px;
+  }
+  #ai-theme {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(72px + var(--safe-bottom));
+  }
+  #ai-theme input {
     width: 170px;
   }
 }

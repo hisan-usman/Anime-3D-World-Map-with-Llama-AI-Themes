@@ -61,6 +61,29 @@ rate limiting protects your keys from abuse.
   Claude when configured, open-source Llama/Qwen via Hugging Face otherwise.
   Cached + rate-limited.
 
+## 📱 Mobile apps (iOS + Android)
+
+The same codebase ships as native apps via [Capacitor](https://capacitorjs.com) —
+the `ios/` and `android/` projects are generated and committed, with location
+permissions and native geolocation already wired up.
+
+```bash
+# prerequisites: Xcode (iOS) / Android Studio (Android)
+sudo gem install cocoapods        # once, for iOS
+
+npm run mobile:ios                # build web → sync → open in Xcode, press ▶
+npm run mobile:android            # build web → sync → open in Android Studio, press ▶
+```
+
+Map, search, directions, and themes all work out of the box (they talk to
+public services directly). For **AI themes on mobile**, deploy the backend
+somewhere (Render/Fly/Railway) and set its URL before building:
+
+```bash
+echo "VITE_API_BASE=https://your-backend-url" > .env
+npm run mobile:sync
+```
+
 ## Architecture
 
 | File | Role |

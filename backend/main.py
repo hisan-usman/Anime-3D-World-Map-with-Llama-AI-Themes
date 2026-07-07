@@ -127,7 +127,14 @@ HF_JSON_INSTRUCTION = (
 app = FastAPI(title="AnimeMap Theme API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        # Capacitor native app origins (iOS / Android WebView)
+        "capacitor://localhost",
+        "https://localhost",
+        "http://localhost",
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )

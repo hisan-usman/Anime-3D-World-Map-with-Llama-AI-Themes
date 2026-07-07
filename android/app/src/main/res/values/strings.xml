@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AnimeMap</string>
+    <string name="title_activity_main">AnimeMap</string>
+    <string name="package_name">com.hisanusman.animemap</string>
+    <string name="custom_url_scheme">com.hisanusman.animemap</string>
+</resources>
