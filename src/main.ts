@@ -25,11 +25,11 @@ const LITE_MODE =
   Math.min(window.innerWidth, window.innerHeight) < 720;
 
 let currentTheme = "sunset";
-let terrainOn = !LITE_MODE; // terrain is the most expensive style feature
+let terrainOn = true; // lite mode serves lower-LOD terrain instead of disabling it
 
 const map = new maplibregl.Map({
   container: "map",
-  style: buildStyle(palettes[currentTheme], terrainOn),
+  style: buildStyle(palettes[currentTheme], terrainOn, LITE_MODE),
   center: [139.7008, 35.6592], // Shibuya, Tokyo
   zoom: 15.05,
   pitch: 55,
@@ -92,7 +92,7 @@ function isDark(hex: string): boolean {
 }
 
 function applyPalette(palette: Palette, uiClass: string) {
-  map.setStyle(buildStyle(palette, terrainOn), { diff: true });
+  map.setStyle(buildStyle(palette, terrainOn, LITE_MODE), { diff: true });
   document.body.className = `theme-${uiClass}`;
   petalOverlay.color = palette.petal;
   // style diff drops our custom route layers — put them back once the new style lands
@@ -133,6 +133,14 @@ btnTerrain.addEventListener("click", () => {
   map.setTerrain(terrainOn ? { source: "terrain", exaggeration: 1.3 } : null);
   btnTerrain.classList.toggle("active", terrainOn);
   if (terrainOn) toast("Terrain on — try mountains! (e.g. search “Hakone”)");
+});
+
+// --- rotate buttons (one-finger-friendly bearing control) ---
+document.getElementById("rotate-ccw")!.addEventListener("click", () => {
+  map.easeTo({ bearing: map.getBearing() - 45, duration: 600 });
+});
+document.getElementById("rotate-cw")!.addEventListener("click", () => {
+  map.easeTo({ bearing: map.getBearing() + 45, duration: 600 });
 });
 
 // --- petals toggle ---

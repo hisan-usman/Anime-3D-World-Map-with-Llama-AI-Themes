@@ -24,7 +24,14 @@ function roadWidth(base: number): DataDrivenPropertyValueSpecification<number> {
   ];
 }
 
-export function buildStyle(p: Palette, terrainOn: boolean): StyleSpecification {
+export function buildStyle(
+  p: Palette,
+  terrainOn: boolean,
+  lite = false
+): StyleSpecification {
+  // adaptive LOD: mobile gets zoom-12 DEM (~1/16th the mesh geometry of
+  // zoom-14) — visually equivalent mountains at a fraction of the cost
+  const demMaxZoom = lite ? 12 : 14;
   const layers: LayerSpecification[] = [
     {
       id: "background",
@@ -462,7 +469,7 @@ export function buildStyle(p: Palette, terrainOn: boolean): StyleSpecification {
         ],
         encoding: "terrarium",
         tileSize: 256,
-        maxzoom: 14,
+        maxzoom: demMaxZoom,
       },
       // separate DEM source for hillshading — sharing one source with 3D
       // terrain degrades rendering quality (MapLibre warns about it)
@@ -473,7 +480,7 @@ export function buildStyle(p: Palette, terrainOn: boolean): StyleSpecification {
         ],
         encoding: "terrarium",
         tileSize: 256,
-        maxzoom: 14,
+        maxzoom: demMaxZoom,
       },
     },
     sky: {
